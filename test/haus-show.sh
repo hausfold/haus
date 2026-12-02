@@ -162,7 +162,6 @@ expect_status 2 "unknown flag"
 run
 expect_status 2 "no argument"
 
-# A file that is not Nix at all.
 printf 'this is not nix {{{\n' >"$tmp/broken.nix"
 run "$tmp/broken.nix"
 expect_status 2 "unparseable"
@@ -687,10 +686,9 @@ run "$tmp/becomes.nix"
 expect_status 0 "becomes rendering"
 has "your own config outranks" "becomes rendering"
 has "replaced whole, not merged" "becomes rendering"
-# The container reason is the sentence under that block, not a word inside each
-# row: `inside` is a COLUMN head now, said once, and the row carries the
-# container's name alone. Asserting the sentence is what this comment always
-# meant, and it holds whether or not the machine running this has a painter.
+# The container reason is the sentence under that block, not a word in each row
+# (`inside` is a COLUMN head, said once), so the sentence is what's asserted: it
+# holds whether or not the machine running this has a painter.
 has "no option of their own to rank" "becomes rendering"
 has "haus.displays" "becomes rendering"
 has "never heard of" "becomes rendering"
