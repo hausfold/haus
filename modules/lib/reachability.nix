@@ -160,35 +160,23 @@
   # The reason this file exists. Real, useful, TCC-gated, and mixed: four keys
   # work, three are unmeasured and one lies.
   #
-  # The `effective` four are exactly `haus.accessibility`'s option surface, and
-  # that is not a coincidence anyone maintains by hand: modules/core/options.nix
-  # GENERATES those options from this list. The third place the same names appear
-  # — `classify_key` in modules/core/haus.sh, which decides how `haus diff`
-  # verifies a declared key — genuinely is a hand copy, because a shell script
-  # can't import a Nix table; flake.nix's `accessibility-surface` check seds that
-  # arm out of the script and diffs it against this list, so a fifth key measured
-  # tomorrow fails the build until both agree.
+  # The `effective` and `by-eye` keys are exactly `haus.accessibility`'s option
+  # surface, and that is not a coincidence anyone maintains by hand:
+  # modules/core/options.nix GENERATES those options from this list. The third
+  # place the same names appear — `classify_key` in modules/core/haus.sh, which
+  # decides how `haus diff` verifies a declared key — genuinely is a hand copy,
+  # because a shell script can't import a Nix table; flake.nix's
+  # `accessibility-surface` check seds both arms out of the script and diffs them
+  # against this list, so a key promoted tomorrow fails the build until both agree.
   #
-  # Covering all four MATTERS beyond tidiness, and it is the §5.12 finding worth
-  # carrying: the reason anybody writes the dangerous `system.defaults.universalaccess.*`
-  # form is that the safe form didn't reach their key. `reduceMotion` and
-  # `reduceTransparency` are nix-darwin-TYPED — so before they had guarded options
-  # the documented way to set them was the one that aborts activation. Closing the
-  # gap is what lets `haus rebuild`'s guard be strict without refusing a config
-  # that had no safer way to say what it meant.
-  #
-  # ★ That used to carry one deliberate exception — nix-darwin also types the
-  # three keys this table left `unconfirmed`, so the raw, activation-aborting
-  # form genuinely reached settings the safe form didn't, and the guard refused
-  # it anyway. **The exception is gone as of 2026-08-14.** nix-darwin types
-  # exactly five keys here (`mouseDriverCursorSize`, `reduceMotion`,
-  # `reduceTransparency`, `closeViewScrollWheelToggle`,
-  # `closeViewZoomFollowsFocus`); `haus.accessibility` now covers all five and
-  # two more. So the guard no longer costs anyone a setting — there is nothing
-  # left that only the dangerous route can say. Worth noticing HOW that
-  # happened: nobody removed the exception, somebody watched a cursor. The
-  # friction was never really about the guard's strictness, it was about three
-  # unmeasured keys, and it went away when they stopped being unmeasured.
+  # Covering every typed key MATTERS beyond tidiness, and it is the §5.12 finding
+  # worth carrying: the reason anybody writes the dangerous
+  # `system.defaults.universalaccess.*` form is that the safe form didn't reach
+  # their key. nix-darwin types exactly five keys here (`mouseDriverCursorSize`,
+  # `reduceMotion`, `reduceTransparency`, `closeViewScrollWheelToggle`,
+  # `closeViewZoomFollowsFocus`) and `haus.accessibility` covers all five, so
+  # `haus rebuild`'s guard can be strict without costing anyone a setting: there
+  # is nothing left that only the activation-aborting route can say.
   "com.apple.universalaccess" = {
     reachability = "needs-fda";
     guardedBy = "haus.accessibility";
