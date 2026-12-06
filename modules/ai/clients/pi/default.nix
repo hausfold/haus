@@ -107,13 +107,11 @@
       )
     );
 
-  # The pi release that first accepted `--`; `package` above is the pin that
-  # satisfies it. scruff's pi spec puts a `--` before the first-turn prompt, so
-  # an older pi turns every PROMPTED lane into a pane that dies before the agent
-  # draws. A lane opened with no prompt would keep working, which is what makes
-  # this worth asserting instead of leaving to be discovered: the failure is
-  # intermittent by workflow. Quiet once nixpkgs has caught up; the named
-  # refusal instead of the dead pane when it has not.
+  # The release that first accepted `--`; `package` above is the pin that
+  # satisfies it. Asserted rather than left to be discovered because the failure
+  # is intermittent by workflow: a lane opened with no prompt keeps working.
+  # Quiet once nixpkgs has caught up; the named refusal instead of the dead pane
+  # when it has not.
   floor = {
     version = "0.84.3";
     message =
@@ -156,7 +154,7 @@
   scopeNote = "`settings.json`, `models.json` and `trust.json` are pi's own — haus merges a few keys into the first at rebuild and owns none of the three — and a host may wire individual skills or extensions as out-of-store symlinks";
 
   files = {
-    # pi's half of the same thing — and of the LANE BANNERS, which is where
+    # pi's half of the bar's agent pill AND of the lane banners, which is where
     # it stops resembling opencode's plugin (../opencode). pi has one seam, not two: no
     # hook file to append a second command to, so the one extension reports
     # state to `agent-state` AND hands `scruff hook notify` the same
@@ -172,7 +170,7 @@
     # NOT gated on pi being in `ai.clients`, unlike the settings merge
     # below: this file is inert without pi, so it costs a machine without
     # one nothing and hands a hand-installed pi a working pill and working
-    # banners — the same reasoning as the Claude Code block, and the
+    # banners — the same reasoning as ../claude's hooks, and the
     # opposite of `piSettings`, which seeds a list of npm sources to fetch
     # and so must not be written for a client that is not here.
     #
@@ -195,10 +193,10 @@
 
     # pi's half of the desktop guard — the thing that keeps an agent from
     # foregrounding an app, moving a window or redrawing the desktop while
-    # somebody is typing into something else. Claude Code panes have had it
-    # as a PreToolUse hook (the `agent-desktop-guard` merge in ../claude); pi had
-    # NOTHING, because pi has no permission modes, no permission prompt and
-    # no sandbox at all. `tool_call` is its seam: it fires before the tool,
+    # somebody is typing into something else. Claude Code gets it as a
+    # PreToolUse hook (the `agent-desktop-guard` merge in ../claude); pi has no
+    # permission modes, no permission prompt and no sandbox, so without this
+    # it has nothing. `tool_call` is its seam: it fires before the tool,
     # it can block, and the handler may be async — so it can hold the turn
     # open while a human answers.
     #
@@ -236,8 +234,8 @@
         (builtins.readFile ./desktop-guard.ts);
   };
 
-  # pi — the same idea in pi's own settings file, and the same split every
-  # merge here makes between "what makes this a haus lane" and "what is
+  # The merge into pi's own settings file, making the split every client's
+  # settings merge makes between "what makes this a haus lane" and "what is
   # yours". Two keys are RE-ASSERTED every rebuild, two are only SEEDED when
   # the file has no opinion yet, and the package list is UNIONED.
   #
