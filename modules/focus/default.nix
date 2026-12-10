@@ -315,7 +315,7 @@ lib.mkMerge [
     # exactly "the Focus room exists on this machine". How that is presented is
     # the receiving room's business: bar decides whether the pill is drawn and
     # where, launcher decides which palette rows and cheatsheet entries it makes.
-    # Neither reads `config.haus.focus.*` any more — see modules/lib/contrib.nix.
+    # Neither reads `config.haus.focus.*` — see modules/lib/contrib.nix.
     #
     # The launcher's point carries the scenes as well as the switch, because a
     # scene becomes its own palette command and its own cheatsheet row. It gets
@@ -331,7 +331,7 @@ lib.mkMerge [
     # taught by cannot drift.
     haus._contrib = {
       # The moon's Accessibility grant is NOT contributed here, and the reason
-      # is the rule stated twelve lines up: it is SketchyBar's grant, not this
+      # is the rule at the top of this block: it is SketchyBar's grant, not this
       # room's. Bar generates a card for every pill it actually draws off its
       # own `widgets.<n>.permissions` table, so the moon's card appears exactly
       # when the moon does — a host that keeps the Focus room but turns
@@ -377,9 +377,9 @@ lib.mkMerge [
     # the watcher below reads `config.haus.bar.enable` to decide whether there is
     # anything to poke at all. A room asking "does a bar exist" is the shape
     # `_contrib` exists to replace, and Bar declares no point pointing this way
-    # yet. Same class as `page`'s read in modules/bar; its own change. The
-    # narrower half of that read is gone: WHICH bars to poke is `haus-bar-poke`'s
-    # question now, so this room no longer reads `.bottom.enable` or the roster.
+    # yet. Same class as `page`'s read in modules/bar; its own change. WHICH
+    # bars to poke is `haus-bar-poke`'s question, so this room reads neither
+    # `.bottom.enable` nor the roster.
     #
     # Real-time pill sync for toggles focus didn't make (Control Center, iPhone
     # via Share Across Devices): launchd pokes the bar whenever the Focus DB
@@ -389,14 +389,13 @@ lib.mkMerge [
     #
     # The absolute path is the one a launchd argv can spell — this agent has no
     # PATH of ours, which is the reason `haus-bar-poke` is a binary in the system
-    # profile rather than a function in barlib.sh. `|| true` rather than `exec`
-    # for the same reason the line it replaced carried one: the binary cannot
-    # fail, but a generation mid-switch can leave the PATH momentarily unresolved,
-    # and this fires on every write to the DoNotDisturb DB — a 127 per toggle in
-    # the log is noise where there used to be none.
-    # The one job in the whole deck with no log at all — the reader draws no log
-    # hint for it rather than the invented `/tmp/<name>.err.log` doctor used to
-    # print for everything.
+    # profile rather than a function in barlib.sh. `|| true` rather than `exec`:
+    # the binary cannot fail, but a generation mid-switch can leave the path
+    # momentarily unresolved, and this fires on every write to the DoNotDisturb
+    # DB — a 127 per toggle in the log would be pure noise.
+    #
+    # No StandardOutPath/StandardErrorPath, so the services deck draws no log
+    # hint for it (modules/core's `log` reader).
     haus._contrib.services.focus-watcher = lib.mkIf config.haus.bar.enable {
       order = 55;
       title = "Focus watcher — repaints the bar";
@@ -525,9 +524,9 @@ lib.mkMerge [
         # Bind symbolic hotkey 175 declaratively. -dict-add merges a single key
         # into AppleSymbolicHotKeys — it can never clobber your other hotkeys.
         # Idempotent, so re-asserting every activation is free and self-healing.
-        # The `activateSettings -u` that makes it live without a logout used to sit
-        # right here; core now runs one at the very end of activation (mkAfter, and
-        # home-manager runs inside postActivation), which covers this write too.
+        # No `activateSettings -u` here: core runs one at the very end of
+        # activation (mkAfter, and home-manager runs inside postActivation), and
+        # that one makes this write live without a logout.
         home.activation.focusHotkey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
             -dict-add 175 '${hotkeyXml}'
