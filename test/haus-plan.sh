@@ -7,8 +7,6 @@
 # store diff-closures`, which never reports a same-name store path whose size
 # barely moved (the whole home-files tree moved 272 bytes).
 #
-# Everything exercised here is pure text-and-tree parsing, so this runs on
-# LINUX in CI even though a real `haus plan` needs a Mac with a built system.
 # The fixtures are hand-written activation scripts in exactly the shape
 # nix-darwin and home-manager generate — which is the point: the parsers are
 # supposed to read the built artifact rather than a hand-kept table, so the
@@ -41,12 +39,12 @@ set -euo pipefail
 # ANSWERED 4+ is exec'd, so there is no loop to fall into, and no answer at all
 # is a loud failure rather than a suite that skips itself quietly.
 #
-# The same block is in test/haus-settings.sh and test/haus-add.sh, and
-# test/awake-ui.bats makes the same call as `resolve_bash4`. Copies rather than
-# a sourced helper — the size call AGENTS.md makes for the Ghostty pre-warm, and
-# a suite that cannot bootstrap its own interpreter is a bad place to add a file
-# it has to find first. test/phase-painter.bats pins the INVARIANT rather than
-# the bytes, so a fourth suite that spawns the subject cannot opt out quietly.
+# The same block is in test/haus-settings.sh, test/haus-add.sh and
+# test/brew-fault.sh, and test/awake-ui.bats makes the same call as
+# `resolve_bash4`. Copies rather than a sourced helper — the size call
+# AGENTS.md makes for the Ghostty pre-warm, and a suite that cannot bootstrap
+# its own interpreter is a bad place to add a file it has to find first. test/phase-painter.bats pins the INVARIANT rather than
+# the bytes, so the next suite that spawns the subject cannot opt out quietly.
 #
 # And in this suite it is not only the `haus` it spawns: haus.sh is SOURCED
 # below as a library, so this process is the subject's interpreter too.
@@ -354,9 +352,7 @@ has 'com.apple.loginwindow	GuestEnabled' "$res"
 lacks '/Library/Preferences' "$res"
 
 # ---- what the settings NEED before they can land (§5.12) --------------------
-# The reachability announcement core renders beside the restart calls. Same
-# discipline as above — the parser reads the built script, so what's worth
-# pinning is that it still reads the shape core emits.
+# The reachability announcement core renders beside the restart calls.
 #
 # `has_fda` is redefined per case rather than mocked through a flag, because the
 # whole point of these four lines is that the verdict is the SAME table read
