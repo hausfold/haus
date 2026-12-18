@@ -124,7 +124,7 @@ case "$tool" in
 esac
 
 # ---- Bash ------------------------------------------------------------------
-# Nine patterns, each one passing the two-second test above. Kept short on
+# Every pattern below passes the two-second test above. Kept short on
 # purpose: a long list stops being read and starts being clicked through.
 cmd=$(j '.tool_input.command')
 [ -n "$cmd" ] || exit 0
@@ -181,10 +181,9 @@ fi
 # file in this repo), driven entirely over ssh: `ssh
 # admin@<guest> 'haus rebuild'`, `… 'sketchybar --reload …'`, `… 'killall
 # Dock'`. Not one of those is visible to the person at this Mac — the guest
-# renders to nothing at all — and the guard used to prompt for three of them,
-# because it matched the TEXT of a command rather than the machine it lands on.
-# A prompt there is worse than useless: it is the thing that teaches
-# click-through on the prompts that matter.
+# renders to nothing at all — so what decides is the machine a command lands
+# on, never its TEXT. A prompt there is worse than useless: it is the thing
+# that teaches click-through on the prompts that matter.
 #
 # So: split the command at unquoted `;`, `&&`, `||`, `|` and newlines, drop the
 # segments that run somewhere else, and hand the patterns below ONE SEGMENT PER
@@ -351,8 +350,7 @@ fi
 # Every rule is anchored to the start of a line, which is the start of a
 # segment once the segmenter has run. When it has not — a command past the
 # size cap, or no awk — there are no segments to anchor to, and the rules see
-# the whole raw command instead: unanchored, as the guard always did before it
-# learned to segment, which asks more rather than less.
+# the whole raw command instead, unanchored, which asks more rather than less.
 A='^ *'
 [ -n "$segmented" ] || A=''
 m() { printf '%s' "$cmd" | grep -Eq "$1"; }

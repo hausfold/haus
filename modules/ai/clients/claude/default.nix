@@ -73,7 +73,7 @@
   #     sessions here go through `scruff` + zmx windows (core/terminal), not the
   #     in-app view, so the hint is pure noise — kill it at the haus level.
   #   statusLine  — point Claude Code's status bar at `claude-statusline`
-  #     (core ships it on PATH). It renders THIS session's `scruff` worktree +
+  #     (the AI room ships it on PATH). It renders THIS session's `scruff` worktree +
   #     the sister worktrees in flight across every repo — the agent-worktree
   #     HUD the built-in bar can't give. refreshInterval keeps the sister
   #     list current while the main session sits idle watching other panes.
@@ -90,14 +90,12 @@
   #     match GitHub `owner/repo#N` shorthand → the PR's github.com page, so
   #     a family PR reference anywhere in the transcript is one click away.
   #     This is the maintained clickable-PR path: CC 2.1.3+ STRIPS the OSC 8
-  #     hyperlinks the statusline (core/statusline.sh) emits for its "#N" PR
+  #     hyperlinks the statusline (modules/ai/statusline.sh) emits for its "#N" PR
   #     pills — colored but no longer clickable at all (upstream regression,
   #     anthropics/claude-code#21586). footerLinksRegexes needs no OSC 8, so
   #     it survives that. Note it's a DIFFERENT surface (the footer, keyed
   #     off conversation text) — it doesn't restore clickability to the
   #     statusline pills themselves; those relight if/when CC stops filtering.
-  #     Pattern uses char classes ([0-9], not \d) on purpose: a backslash
-  #     would have to survive the nix'' → sh"" → jq"" escaping layers below.
   # Claude owns settings.json (it rewrites the file as plugins/statusline/
   # permission grants change), so we merge our keys in at activation and
   # never own it — every other key it holds must survive. jq is pinned from
@@ -117,7 +115,7 @@
   # pointing at a haus-controlled /run/current-system path, and there is no
   # sensible second handler for "make me a worktree". Every other hook
   # ENTRY in the file survives: the four agent-state hooks stay yours (see
-  # modules/bar/options.nix) — on Notification and Stop haus appends its own
+  # modules/bar/widgets.nix) — on Notification and Stop haus appends its own
   # entry beside yours, never in place of them.
   #
   # The `&& mv` is load-bearing: this program's PreToolUse filter is the
@@ -140,7 +138,7 @@
   # feeds, and it writes the new name only. It points at
   # `agent-desktop-guard` (modules/ai), which re-asks
   # before a tool call moves the pointer, takes focus or redraws the desktop —
-  # the counterweight to the `defaultMode = "auto"` two lines below, which is
+  # the counterweight to the `defaultMode = "auto"` listed above, which is
   # right for files and wrong for the screen. It refuses nothing.
   # FOUR events get `scruff hook notify` APPENDED the same way, and they are
   # two directions of one thing. Notification and Stop turn "this lane is
@@ -184,17 +182,9 @@
   # (`haus.ai.autoMode.*`), and it is owned per SECTION: while the option
   # names one, that section is haus's, and a rebuild puts back what
   # `claude auto-mode reset` or a hand edit changed. Stop naming it and
-  # the next rebuild REMOVES it — which is why this block hands jq a
-  # second file, the names haus wrote last time, kept in
-  # ~/.local/state/haus/claude-auto-mode-sections. Without that record an
-  # undeclared section and a section haus never touched are the same
-  # thing from inside the program, and the safe reading left an `allow`
-  # rule lifting refusals for a config that had stopped asking. A block
-  # Claude Code wrote itself is still never touched. Both files arrive
-  # through `--slurpfile` rather than inline, because the prose is KB of
-  # quotes and dollar signs and the escaping stack here has bitten once
-  # already (../pi's settings merge) — which is also why the program itself is
-  # ./claude-settings.jq now and not a quoted argument.
+  # the next rebuild REMOVES it; a section Claude Code wrote itself is
+  # never touched. The record that tells those apart, and why it arrives
+  # as a file, are in the `let` below; the rule is ./claude-settings.jq's.
   #
   # Claude Code settings/hooks/statusline are agent tooling; a machine that
   # runs no agents should not have its ~/.claude/settings.json rewritten.
@@ -291,7 +281,7 @@
             mkdir -p "''${state%/*}"
             printf "%s" "$sections" > "$state"
           fi
-          # Both, not just the base — the reason the piSettings merge (../pi)
+          # All three, not just the base — the reason the piSettings merge (../pi)
           # spells out: when jq fails the `&& mv` short-circuits, and a
           # half-written "$tmp" would otherwise sit beside the real
           # settings file forever, looking like something Claude should read.

@@ -40,26 +40,6 @@
 # the click path — and the banner names the option (clone it where it belongs,
 # or add its parent to `haus.ai.repoRoots`).
 #
-# ── which client ────────────────────────────────────────────────────────────
-# `scruff agent default`, then the first of claude/codex/opencode/pi that is
-# actually on PATH. The Nix side gates this binary on the default client being
-# installed, but that is a BUILD-time fact and scruff's default is read from a
-# file a person edits, so the two can disagree — and this spawn is a background
-# one, where "codex: command not found" lands in a pane nobody is watching.
-#
-# ── one spawn per failure, and no waiting ───────────────────────────────────
-# SketchyBar runs a popup row's click_script and only THEN closes the popup —
-# barlib puts the two in one string — so every millisecond this process spends
-# in the foreground is a dropdown left open under a finger that has moved on.
-# Argv validation is all that happens before the fork; the resolve walk and the
-# spawn are both behind it.
-#
-# Which makes a double-click two spawns, so there is a lock, age-swept like the
-# pill's own fetch lock. It is keyed on the LANE NAME and taken before the
-# resolve, because the name comes from argv alone and the resolve is the
-# expensive half. One fix lane per failure at a time; a second click inside the
-# window is a banner, not a second lane.
-#
 # ── contract ────────────────────────────────────────────────────────────────
 #   haus-fix-github <selector> <verdict> <url>
 #
@@ -168,10 +148,8 @@ lane_name() { # lane_name <verdict> <selector> <owner/repo> → name
 }
 
 # ── resolve the local checkout ──────────────────────────────────────────────
-# The same walk spawn-agent.sh does (modules/launcher/commands/spawn-agent.sh):
-# ~-expanded roots, a root that IS a repo never descended into, depth 3, only
-# .git DIRECTORIES are main checkouts. Registry column 2 is each worktree's
-# main checkout, so ever-agent'd repos resolve from anywhere on disk.
+# The same walk spawn-agent.sh does (modules/launcher/commands/spawn-agent.sh);
+# only .git DIRECTORIES are main checkouts.
 resolve_repo() { # resolve_repo <owner/repo> → checkout path on stdout, or exit 1
   local orp="$1" repo="${1##*/}" owner="${1%%/*}" cand
   local candidates hits
@@ -230,8 +208,6 @@ resolve_repo() { # resolve_repo <owner/repo> → checkout path on stdout, or exi
   sort -u "$candidates" | while IFS= read -r cand; do
     [ -n "$cand" ] && [ -d "$cand/.git" ] || continue
     [ "$(basename "$cand")" = "$repo" ] || continue
-    # origin URL wins when it names the same owner/repo (a fork's checkout
-    # with a shared upstream, or two same-named repos from different hosts).
     if git -C "$cand" remote get-url origin >/dev/null 2>&1 &&
       git -C "$cand" remote get-url origin 2>/dev/null |
       grep -qE "[/:]$owner/$repo(\.git)?/?$"; then
@@ -264,7 +240,7 @@ resolve_repo() { # resolve_repo <owner/repo> → checkout path on stdout, or exi
 # a working lane and a lane whose pane says "codex: command not found" with
 # nobody watching it, because this spawn is a BACKGROUND one.
 #
-# The four ids are scruff's own (`internal/registry`'s validAgent) — `scruff
+# The four ids are scruff's own (`internal/registry`'s KnownAgent) — `scruff
 # spawn --agent` refuses anything else — so a fifth client is a scruff change
 # first and a line here second.
 resolve_agent() { # resolve_agent → a client id on stdout, or exit 1

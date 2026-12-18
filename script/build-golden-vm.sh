@@ -370,8 +370,9 @@ say "quiet pass — pre-granting TCC, clearing first-run alerts…"
 # grant that has to be clicked is a grant a headless image cannot have.
 #
 # `sshd-keygen-wrapper` is the client for anything an agent runs over SSH.
-# sleepwatcher is haus's own (AeroSpace's on-wake watcher, modules/windows/
-# default.nix:698) and it asks for keystroke access on first login.
+# sleepwatcher is haus's own (the windows room's wake re-sort,
+# `launchd.user.agents.sleepwatcher` in modules/windows/default.nix) and it
+# asks for keystroke access on first login.
 #
 # ⚠️ The sleepwatcher row is keyed to a /nix/store path, so it is valid only
 # for the haus rev this image was built from — exactly like a TCC grant keyed
