@@ -48,12 +48,11 @@
 # label first is right for it and the title stays the fallback it should always
 # have been.
 #
-# scripts/new-window.sh no longer CREATES one: it reads the responder's front
+# scripts/new-window.sh avoids making one: it reads the responder's front
 # window title before it spawns, and falls through to a fresh `open -na`
 # instance when that title is one this room forced onto an instance itself. The
 # ordering below stays regardless — Ghostty's own New Window menu item is still
-# a way into a lane's process, and a window already open when this landed keeps
-# whatever name it was born with until it closes.
+# a way into a lane's process.
 #
 # ── and the title cannot save a window with NO session ──────────────────────
 # The one window the ordering above could not rescue is a window that has no
@@ -206,9 +205,7 @@ esac
 # chords are pressed from a keystroke. zmx-rows.sh owns the wire format (the
 # attached-row marker, first-"=" splitting), so both columns this file needs
 # are asked for in that ONE call — the lane key rides as a third column when
-# this backend has one. Same id space as `key`, never on the same session:
-# one is written by launch.sh for a plain window, the other by
-# lanes/lane-open.sh for a lane.
+# this backend has one.
 cols="name,$key"
 [ -n "$key2" ] && cols="$cols,$key2"
 
@@ -242,13 +239,8 @@ cols="name,$key"
     # The title is only consulted for a session that has NO window label at
     # all. A session that carries one and did not match `wid` above is, by
     # construction, running in some OTHER window — so a title match against
-    # it is the instance-wide-title impostor and nothing else. That is the
-    # last window this file could not rescue: one with no session of its own
-    # to be labelled (scripts/new-window.sh runs a bare login shell, so ⌘G
-    # gh-dash and editor windows have none) and a lane title it was merely
-    # born wearing. It used to answer with that lane, so ⌘N opened in the
-    # agent checkout and ⌘F searched the agent scrollback; now it answers
-    # nothing, which every caller already handles.
+    # it is the instance-wide-title impostor (the window with no session of
+    # its own, in the header) and answers nothing.
     #
     # It is safe to be this strict only because a lane is unlabelled far more
     # readily than it is mislabelled: lanes/lane-open.sh CLEARS `lwindow=`
