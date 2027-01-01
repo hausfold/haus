@@ -6,7 +6,7 @@
 # $ZMX_SESSION — so each agent self-reports its exact state AND the handle
 # everything else uses to find it. No discovery, no screen-scraping.
 #
-# core ships this same file on PATH as `agent-state`, which is the name the
+# The AI room ships this same file on PATH as `agent-state`, which is the name the
 # non-Claude wirings use (they must not know where sketchybar keeps its plugins):
 #   • Claude Code  — hooks in ~/.claude/settings.json (wired by your host):
 #                    UserPromptSubmit→working, Notification→waiting, Stop→idle,
@@ -31,21 +31,15 @@
 # TWO STORES, picked by where the agent is sitting:
 #   • a zmx session — every terminal agent, lane or plain window. Its state goes
 #     on the session itself as LABELS, which zmx keeps for exactly as long as the
-#     session lives. There used to be a third store, /tmp state files keyed by
-#     (zellij session, pane id), and it is worth saying why it went rather than
-#     just that it did: a FILE outlives what it describes, so it needed a pruner
-#     (`zellij action list-panes` on every tick) plus a 12h backstop for clients
-#     with no session-end event. A label cannot outlive its session. Every one of
-#     those failure modes closes by construction.
+#     session lives. A file outlives what it describes and needs a reaper; a
+#     label cannot outlive its session, so this store needs none.
 #   • a DESKTOP-APP session — no session and no window of its own, so it files
 #     under its own conversation id with a `.desk` extension.
 #
 # The reader:
 #   • bar's `agents` menu-bar pill (modules/bar/default.nix → agents.sh). It
 #     reads the client name too, so a row can say which agent is sitting there.
-#     There used to be a second reader — zellij's tab-bar plugin, fed a
-#     `zellij pipe` broadcast from here because a WASI plugin can't read files.
-#     There are no tabs and no plugins now; the pill is the whole surface.
+#     It is the only reader.
 #
 # A THIRD thing this writes, for terminal's ⌘F find overlay
 # (modules/terminal/scripts/find.sh): the `convo` label / `.session` sibling —
@@ -185,7 +179,7 @@ if [ -n "${ZMX_SESSION:-}" ]; then
   [ -n "$convo" ] &&
     set -- "$@" "convo=$(printf '%s' "$convo" | tr -c 'a-zA-Z0-9._-' '-')"
   zmx set . "$@" >/dev/null 2>&1
-  # Straight to repainting the bar — there is no second reader to broadcast to.
+  # Repaint the bar directly; the note at the foot of this file says why.
   reader="$(dirname "$0")/agents.sh"
   [ -x "$reader" ] || reader="$HOME/.config/sketchybar/plugins/agents.sh"
   [ -x "$reader" ] && SENDER=refresh NAME=agents "$reader" >/dev/null 2>&1
@@ -197,20 +191,15 @@ fi
 # conversation id — stable for the life of the conversation, and the one thing
 # SessionEnd can hand back to find this row again.
 #
-# The files carry a `.desk` extension, which is the last surviving trace of the
-# `.state` protocol the zellij panes used: it existed so agents.sh's pruner —
-# which reaped any `.state` row whose zellij pane was gone — could not mistake a
-# desktop row for a dead pane. The pruner went with the panes; the extension
-# stays because agents.sh still reads these through their own desktop_records(),
-# and its 12h backstop is what clears a row whose SessionEnd never came.
+# The `.desk` extension is what agents.sh's desktop_records() globs, and what
+# its 12h backstop sweeps when a row's SessionEnd never came.
 #
 # What "go to this agent" means here: raise the app, and nothing finer. The
 # desktop client runs every conversation as a tab of ONE window (checked: one
 # com.anthropic.claudefordesktop window however many are open), so there is no
 # per-session window to focus and no honest way to pretend otherwise. The row
 # still earns its place — the state and how long it has sat in it is the whole
-# question the pill exists to answer, and until now it answered it for a
-# shrinking fraction of the agents actually running.
+# question the pill exists to answer.
 if [ -n "$desktop" ]; then
   # Same sanitising as the zmx label, for a different reason: this one becomes
   # a FILENAME. A session id is a uuid today, so nothing here fires — it is
@@ -238,7 +227,6 @@ if [ -n "$desktop" ]; then
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
       "$st" "desktop" "$key" "$(basename "$cwd")" "$(date +%s)" "$agent" > "$f"
   fi
-  # Straight to the repaint — no second reader to broadcast to.
   reader="$(dirname "$0")/agents.sh"
   [ -x "$reader" ] || reader="$HOME/.config/sketchybar/plugins/agents.sh"
   [ -x "$reader" ] && SENDER=refresh NAME=agents "$reader" >/dev/null 2>&1
@@ -246,17 +234,11 @@ if [ -n "$desktop" ]; then
 fi
 
 # Nothing below the desktop branch: both stores return above, and anything that
-# reaches here has no row to write. That used to be impossible — the zellij pane
-# path was the catch-all, a `.state` file keyed by (session, pane id) with
-# `.session`/`.cwd` siblings and a `zellij pipe` broadcast to the tab-bar
-# plugin. All three consumers are gone, and the two facts that made them
-# necessary went with them: a WASI plugin that could not read files, and a pane
-# id that outlived nothing.
-#
-# So exit rather than falling through to the repaint below. A bare-terminal
-# agent — no zmx session, not the desktop app — is deliberately invisible here
-# (the gate at the top says so), and re-rendering the whole pill on its every
-# turn would be work for a row that can never exist.
+# reaches here has no row to write. Exit rather than falling through to the
+# repaint below: a bare-terminal agent — no zmx session, not the desktop app —
+# is deliberately invisible here (the gate at the top says so), and
+# re-rendering the whole pill on its every turn would be work for a row that
+# can never exist.
 exit 0
 # Repaint the bar now by running the reader directly — the only reliable path.
 # A hidden item's own update_freq never ticks (so it could never re-show itself),

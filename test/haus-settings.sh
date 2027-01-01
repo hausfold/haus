@@ -3,28 +3,24 @@
 set -euo pipefail
 
 # ── an interpreter that can actually run haus.sh ─────────────────────────────
-# haus.sh is `#!/usr/bin/env bash` and is written for bash 4+ — the contract
-# test/phase-painter.bats pins for every script that reaches the painter. A
-# bare `bash` is not that: on a Mac it is /bin/bash 3.2, and the subject does
-# not degrade under 3.2, it MIS-PARSES. `coproc` is no keyword there, so the
-# `}` that closes `coproc SNUG { … }` inside snug_open closes the FUNCTION
-# instead, and the lines meant to run inside it run at LOAD time — the first
-# being `exec {SNUG_FD}>&"${SNUG[1]}"`, which under `set -u` kills the run
-# before the suite has asserted anything. CI never saw it: those runners are
-# Linux with bash 5, which is why this only ever bit someone running the suite
-# by hand on a Mac.
+# haus.sh needs bash 4+; a bare `bash` on a Mac is /bin/bash 3.2, which
+# MIS-PARSES snug_open's `coproc` and dies under `set -u` before the first
+# assertion. Linux CI's bash 5 never sees it. The full trap is in
+# test/phase-painter.bats, "a suite that RUNS haus.sh names an interpreter that
+# can", which pins this guard for every plain suite.
 #
 # So the suite re-execs itself under a bash that can read the file, and hands
 # that one on as `$BASH` to every `haus` it spawns. Only a candidate that
 # ANSWERED 4+ is exec'd, so there is no loop to fall into, and no answer at all
 # is a loud failure rather than a suite that skips itself quietly.
 #
-# The same block is in test/haus-plan.sh and test/haus-add.sh, and
-# test/awake-ui.bats makes the same call as `resolve_bash4`. Copies rather than
-# a sourced helper — the size call AGENTS.md makes for the Ghostty pre-warm, and
-# a suite that cannot bootstrap its own interpreter is a bad place to add a file
-# it has to find first. test/phase-painter.bats pins the INVARIANT rather than
-# the bytes, so a fourth suite that spawns the subject cannot opt out quietly.
+# The same block is in test/haus-plan.sh, test/haus-add.sh and
+# test/brew-fault.sh, and test/awake-ui.bats makes the same call as
+# `resolve_bash4`. Copies rather than a sourced helper — the size call AGENTS.md
+# makes for the Ghostty pre-warm, and a suite that cannot bootstrap its own
+# interpreter is a bad place to add a file it has to find first. The bats pin
+# holds the INVARIANT rather than the bytes, so the next suite that spawns the
+# subject cannot opt out quietly.
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
   for _bash in /run/current-system/sw/bin/bash /opt/homebrew/bin/bash \
                "$(command -v bash || true)" /bin/bash; do

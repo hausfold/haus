@@ -74,31 +74,22 @@ HAUS_GH_REPORT="$HAUS_GH_STATE/coverage.tsv"
 # ---- the sourced half -------------------------------------------------------
 
 # mtime in epoch seconds, 0 when the file isn't there. `stat -f %m` is BSD,
-# which is where this runs — but the same two lines as `statusline.sh`'s
-# `mtime` and `statusline-refresh.sh`'s, because test/github-signal.bats runs
-# this on a GNU box in CI and this file is sourced into both of them.
+# which is where this runs — but the same two-step as `statusline.sh`'s and
+# `statusline-refresh.sh`'s `mtime`, because test/github-signal.bats runs this
+# on a GNU box in CI and this file is sourced into both of them.
 #
-# Why the status is thrown away. On GNU coreutils -f is --file-system and takes
-# NO argument, so `%m` is parsed as a second FILE operand: stdout is a
-# filesystem block for the real file, stderr an error about `%m`, and the exit
-# is 1. Honouring it — which is what `|| m=0` here used to do — answers 0 for
-# every file and never reaches the GNU branch, so `haus_gh_covers` returned
-# "not covered" for everything on Linux. Fail-closed, which is the safe
-# direction and exactly why nobody noticed. Swallow the status and judge the
-# TEXT instead: accept the BSD answer only when it is numeric, then try GNU,
-# then insist on digits so the caller's arithmetic cannot blow up.
+# The status is thrown away on purpose. On GNU, -f is --file-system, so `%m`
+# becomes a second FILE operand and the exit is 1. Honouring it (`|| m=0`)
+# answered 0 for every file and never reached the GNU branch, so
+# `haus_gh_covers` said "not covered" for everything on Linux — fail-closed,
+# which is exactly why nobody noticed. Judge the TEXT instead: BSD only when
+# numeric, then GNU, then insist on digits so the caller's arithmetic holds.
 #
-# The other readers of this seam. `modules/ai/scruff-cache.sh`'s `mtime` carries
-# this same two-step, because test/scruff-cache.bats now points at it and a
-# BSD-only one would have answered 0 for every file on the runner — green, and
-# testing nothing. Everything else that stats a stamp is still BSD-only and
-# macOS-only: the pair in `modules/bar/sketchybar/plugins/github.sh`, the
-# per-lane lock in `modules/ai/fix-github.sh`, and the caches in the calendar,
-# weather, elgato and ai_usage plugins. None is wrong today, and fix-github's is
-# the one to watch: test/fix-github.bats DOES run on the Linux runner and simply
-# never reaches that branch. A case that takes the lock twice would find it.
-# One fork more than the old version on the missing-file path (three, not two),
-# paid only when the bridge is on and no delivery has arrived yet.
+# `modules/ai/scruff-cache.sh` carries the same two-step for the same reason.
+# Most other stamp readers in the repo are still BSD-only and macOS-only, and
+# fix-github.sh's per-lane lock is the one to watch: test/fix-github.bats DOES
+# run on the Linux runner and simply never reaches that branch. A case that
+# takes the lock twice would find it.
 haus_gh_mtime() {
   local m
   m=$(stat -f %m "$1" 2>/dev/null || true)
@@ -451,8 +442,7 @@ case "${1:-status}" in
       # thing in this report a reader is meant to copy would lose its tail at
       # the first width that pinched. So the table carries the two short fields
       # and every fix is printed whole under it, where the terminal wraps it
-      # instead. `%-28s` reserved 28 cells for a slug of nine; the budget hands
-      # them back.
+      # instead.
       if [ -n "$UI_READY" ]; then
         ui_table_clear
         ui_col scope   8 2 subject right

@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-shot tiling reset for the FOCUSED workspace, cycled by leader -> period
-# (modules/windows/launch-keys.nix reserves the key, modules/windows/default.nix
-# wires the binding). Three modes:
+# (modules/windows/launch-keys.nix reserves the key, modules/windows/aerospace.toml
+# binds it). Three modes:
 #
 #   columns   AeroSpace's own flat row — what you get with nothing pressed,
 #             every window a full-height column of equal width.
@@ -37,14 +37,10 @@
 # on-window-detected for opens, so a continuously-enforced mode would have to
 # poll; a one-shot press needs nothing running between presses.)
 #
-# It was one machine-wide word until the bar started reading it. A global dial
-# is defensible for the KEY -- you press it until the workspace in front of you
-# looks right, and where the dial was last is as good a starting point as any --
-# but it is not defensible for a PILL: switch to a workspace you have never
-# cycled and a global state file would have the bar assert "Grid" over three
-# plain columns, with no press coming that would make it true. Keyed by
-# workspace, the pill can only ever claim what was actually done to the
-# workspace you are looking at.
+# Per workspace because the bar reads it. A global dial would do for the KEY,
+# but not for a PILL: on a workspace you have never cycled it would assert
+# "Grid" over three plain columns. Keyed by workspace, the pill can only claim
+# what was actually done to the workspace you are looking at.
 #
 # Trimmed to the last 32 entries on every write, because pages are workspaces
 # too (`T/<repo>`, made and evaporated by the lane machinery all day) and an
@@ -55,27 +51,21 @@
 #
 # ── one eval, one reflow ─────────────────────────────────────────────────────
 # EVERY aerospace command below is concatenated into a SINGLE `aerospace eval`.
-# That is the whole reason this stopped looking janky: each `aerospace` process
-# is a socket round trip that ends in its own layout pass, so the old
-# command-per-step version painted twenty intermediate arrangements on the way
-# to the final one -- windows visibly flying to a place they were never meant to
-# stop at, for the better part of a second. `eval` runs the list inside one
-# refresh session, so the windows are laid out ONCE, from where they were to
-# where they belong. Measured at ~30 ms for the batch on nine windows.
+# Each `aerospace` process is a socket round trip that ends in its own layout
+# pass, so a command per step paints every intermediate arrangement on the way
+# (windows visibly flying, for the better part of a second). `eval` runs the
+# list inside one refresh session, so the windows are laid out ONCE. Measured at
+# ~30 ms for the batch on nine windows.
 #
-# Nothing here focuses a window either, and that is also load-bearing: the old
-# version had to `focus --window-id` before every `layout` call, and a focus
-# change raises windows and can activate another app, which is the other half of
-# what the flashing was. `join-with --window-id` and `move --window-id` do their
-# work on the id alone.
+# Nothing here focuses a window either, and that is also load-bearing: a focus
+# change raises windows and can activate another app, which flashes.
+# `join-with --window-id` and `move --window-id` work on the id alone.
 #
 # ── how the tree gets built ──────────────────────────────────────────────────
-# `flatten-workspace-tree` really is enough to get back to a flat row -- the old
-# comment here claimed it wasn't and paid for a full move-every-window-out-to-a-
-# scratch-workspace-and-back round trip to avoid it. Re-measured on 0.21.3
-# (frames read back with `hausrect`, not eyeballed): flatten from a three-deep
-# grid returns n equal full-height columns every time. The scratch round trip is
-# gone, and with it the biggest single source of the bounce.
+# `flatten-workspace-tree` is enough to get back to a flat row, so no
+# scratch-workspace round trip is needed. Measured on 0.21.3 (frames read back
+# with `hausrect`, not eyeballed): flatten from a three-deep grid returns n
+# equal full-height columns every time.
 #
 # A column is then built from that flat row with TWO different primitives, which
 # is the part that isn't obvious:
@@ -301,8 +291,8 @@ tmp="$STATE.$$"
 } | tail -n 32 >"$tmp" && mv "$tmp" "$STATE"
 
 # Repaint the bar's tiling pill NOW rather than up to 2 s later on
-# aerospace_watcher.sh's next tick. Same shape as the fullscreen keybinding's
-# second command: the path to the menu bar's sketchybar is written in the bar's
-# own tree and nowhere in this room.
+# aerospace_watcher.sh's next tick, the same notify fullscreen-toggle.sh fires:
+# the path to the menu bar's sketchybar is written in the bar's own tree and
+# nowhere in this room.
 notify="$HOME/.config/sketchybar/aerospace-notify.sh"
 [ -x "$notify" ] && "$notify" tiling >/dev/null 2>&1 &

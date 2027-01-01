@@ -3,19 +3,20 @@
 #
 # The mirror of scripts/focused-session.sh: that one asks the window layer
 # which session is in front, this one asks it to put a named session in front.
-# Three callers, and they had a copy each until 2026-08-19 — the bar's agents
-# popup (bar/sketchybar/plugins/agents.sh, clicking an agent row), ⌘F's ⏎
-# (scripts/find.sh, jumping to the window a hit came from) and the palette's
-# Lanes command (launcher/commands/lanes.sh, both its rows and its transcript
-# search). All three had the same joins, all three spelled AeroSpace, and none
-# of them worked on a machine without a tiler.
+# Five callers: the bar's agents popup (bar/sketchybar/plugins/agents.sh,
+# clicking an agent row), ⌘F's ⏎ (scripts/find.sh, jumping to the window a hit
+# came from), the palette's Lanes command (launcher/commands/lanes.sh, both its
+# rows and its transcript search), a lane's trill fin (lanes/lane-focus.sh,
+# with --fullscreen) and scripts/restore-windows.sh (--or-open, for a parked
+# lane). The first three had a copy each until 2026-08-19, all spelling
+# AeroSpace, and none of them worked on a machine without a tiler.
 #
 #   raise-session.sh [--or-open] [--fullscreen] <session>
 #
 # Exit 0 = a window was raised. Exit 1 = no window has this session; it is
 # detached and still running (the whole point of zmx), and what to do about
 # that is the caller's call — find.sh deliberately does nothing, and the bar
-# passes --or-open, which opens a fresh window onto the session instead. That
+# and restore-windows.sh pass --or-open, which opens a fresh window onto the session instead. That
 # lives here rather than in the caller because "open a window onto a session"
 # is the same backend question as "raise one", and the bar has no business
 # knowing the answer.
@@ -98,7 +99,7 @@ open_window() {
       # agent mid-thought is exactly the state the bar's agent row lands in. It
       # arrives through the cold-Ghostty guard on the main `ghostty)` arm below
       # rather than by itself — that guard is what makes this the ONE place the
-      # cold start is paid for, and reading it is how this block came to exist.
+      # cold start is paid for.
       # Asking a not-yet-running Ghostty for a window over Apple Events fails
       # (scripts/new-window.sh's note): the `tell` does launch the app, but the
       # `new window` sent before it is ready comes back empty, and empty here is
@@ -163,7 +164,7 @@ APPLESCRIPT
 # raise already puts the window in front of everything with nothing to hunt
 # through, and the script below is not on a machine without the windows room.
 #
-# The other three callers of this script deliberately DON'T pass it. The bar's
+# The other callers of this script deliberately DON'T pass it. The bar's
 # agent rows, ⌘F's ⏎ and the Lanes palette are you going to a window you named;
 # the fin is a window asking for you, and only that one earns the screen.
 fullscreen_take="$HOME/.config/aerospace/fullscreen-toggle.sh"
@@ -188,20 +189,6 @@ case "$backend" in
     # window rather than by launch.sh. So an id some session has CLAIMED is
     # exactly an impostor, and skipping those leaves the real lane.
     #
-    # SPACE-separated, and never a newline: `awk -v` is not a variable
-    # assignment, it is a piece of awk SOURCE, and macOS's one-true-awk
-    # (`awk version 20200816`, /usr/bin/awk) refuses a literal newline inside a
-    # string literal — `awk: newline in string`, exit 2, NOTHING on stdout.
-    # This list is empty or one id most of the time, so the program parsed
-    # fine and the join worked; the second plain window to earn a `window=`
-    # label put a newline in it and killed the awk, silently, for every lane at
-    # once. `win` came back empty, a lane has no `window=` label of its own to
-    # fall back on, and the caller read that as "no window holds this session"
-    # — so clicking a lane's trill banner opened a SECOND window beside the one
-    # it was meant to raise, and ⌘F's ⏎ and the bar's agent rows did their own
-    # version of the same. Ids are digits by construction, so a space is a safe
-    # join, and `split(c, a, " ")` is awk's default-FS split: runs of
-    # whitespace, leading and trailing ignored. (MEASURED 2026-08-26.)
     # ── the exact join ──────────────────────────────────────────────────
     # lanes/lane-open.sh's self-tile block stamps the AeroSpace window id it
     # looked up as `lwindow=`, which makes a lane answerable by id the way a
@@ -231,6 +218,20 @@ case "$backend" in
     lw=$(label lwindow)
     [ -n "$lw" ] && lwin=$(aerospace list-windows --all --format '%{window-id}' 2>/dev/null | grep -Fx "$lw")
 
+    # SPACE-separated, and never a newline: `awk -v` is not a variable
+    # assignment, it is a piece of awk SOURCE, and macOS's one-true-awk
+    # (`awk version 20200816`, /usr/bin/awk) refuses a literal newline inside a
+    # string literal — `awk: newline in string`, exit 2, NOTHING on stdout.
+    # This list is empty or one id most of the time, so the program parsed
+    # fine and the join worked; the second plain window to earn a `window=`
+    # label put a newline in it and killed the awk, silently, for every lane at
+    # once. `win` came back empty, a lane has no `window=` label of its own to
+    # fall back on, and the caller read that as "no window holds this session"
+    # — so clicking a lane's trill banner opened a SECOND window beside the one
+    # it was meant to raise, and ⌘F's ⏎ and the bar's agent rows did their own
+    # version of the same. Ids are digits by construction, so a space is a safe
+    # join, and `split(c, a, " ")` is awk's default-FS split: runs of
+    # whitespace, leading and trailing ignored. (MEASURED 2026-08-26.)
     claimed=$(zmx ls 2>/dev/null | tr '\t' '\n' | sed -n 's/^window=//p' | tr '\n' ' ')
     win=$(aerospace list-windows --all --format '%{window-id}|%{app-name}|%{window-title}' 2>/dev/null |
       awk -F'|' -v t="$sess" -v c="$claimed" '

@@ -146,7 +146,7 @@
   "com.apple.commerce" = "none"; # App Store auto-update pref, read on demand
   "com.apple.desktopservices" = "Finder"; # .DS_Store behaviour; Finder reads it at launch same as its own domain
 
-  # ---- §5.6 behaviour groups (options-roadmap.md) ---------------------------
+  # ---- §5.6 behaviour groups ------------------------------------------------
   # haus.lock and haus.menuBar. Neither has an NSWorkspace-style oracle — there
   # is no cheap observable for "did the clock re-render" the way reduceMotion
   # has one — so both were wired from documented macOS behaviour (screensaver
@@ -154,14 +154,13 @@
   # SystemUIServer/ControlCenter re-read their domains at launch, same as
   # Finder) rather than from a spike.
   #
-  # WATCHED BY EYE 2026-08-14 on 26.6.1 (25G76), which is what this comment used
-  # to say it was waiting for: `haus.menuBar.clock.showSeconds` + a 60s
+  # WATCHED BY EYE 2026-08-14 on 26.6.1 (25G76):
+  # `haus.menuBar.clock.showSeconds` + a 60s
   # `haus.lock.requirePasswordDelay`, one `bench try switch`, NO logout — the
   # clock ticked seconds immediately and waking inside the grace period went
-  # straight to the desktop. So the claim these rows now carry is **"no logout
-  # needed, measured 26.6.1"**, and deliberately not `support =
-  # "tested-macos-26"` for the entries themselves — and the difference between
-  # the two rows is worth knowing before anyone strengthens either:
+  # straight to the desktop. So the claim these rows carry is **"no logout
+  # needed, measured 26.6.1"** — and the difference between the rows is worth
+  # knowing before anyone strengthens it:
   #
   #   screensaver  genuinely confirmed. No persistent process, nothing else
   #                firing on its behalf, and the live worry is answered: Apple
@@ -178,20 +177,14 @@
   #                them is REMOVING the entry and seeing what stops, which
   #                generalises: an always-fired entry in a table of triggers is
   #                falsifiable only by deletion.
-  #
-  # Detail in options-roadmap.md §5.6.
   "com.apple.screensaver" = "none"; # haus.lock — no persistent process to restart; read at next lock
   "com.apple.menuExtraClock" = "SystemUIServer"; # haus.menuBar.clock
-  "com.apple.controlcenter" = "ControlCenter"; # haus.menuBar.controlCenter — the first actual write into this domain; the old `restartProcesses` list had carried "ControlCenter" unused since haus#249 (that list is gone, #255)
+  "com.apple.controlcenter" = "ControlCenter"; # haus.menuBar.controlCenter
 
-  # ---- logout-only, and now BUILT ON ---------------------------------------
-  # Both were declared here ahead of any write, and both stayed unbuilt for the
-  # same reason (§5.6: a group that silently needs a logout is worse than no
-  # group). ./login-map.nix removed that reason on 2026-08-19 by making the wait
-  # something the OPTION says out loud, so `haus.windows.stageManager` /
-  # `.nativeTiling.*`, `haus.lock.login.*` and `haus.security.guestAccount` now
-  # write into them. The verb is unchanged — what changed is that the silence it
-  # used to imply is gone.
+  # ---- logout-only ----------------------------------------------------------
+  # Written by `haus.windows.stageManager` / `.nativeTiling.*`,
+  # `haus.lock.login.*` and `haus.security.guestAccount`, each of which says out
+  # loud that it waits for a logout (./login-map.nix — the `logout` verb above).
   #
   # Neither is TCC-gated (./reachability.nix lists neither, so both are `open`
   # and `plain`): the write lands on every machine, and only the READER waits.
