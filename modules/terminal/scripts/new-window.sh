@@ -135,18 +135,11 @@ before=""
 # Cold start: `open -a` returns as soon as LaunchServices accepts, and asking a
 # not-yet-running Ghostty for a window over Apple Events just fails.
 #
-# `pgrep -ix ghostty`, never the capitalised spelling — test/ghostty-prewarm.bats
-# states that once, for this site and the two others that carry the block. What
-# it cost HERE: every ⌘N took the cold-start branch, activated a Ghostty that was
-# already running, and polled for a full two seconds before asking for the
-# window. Fixed 2026-08-19 (#415), in this file and lanes/lane-open.sh at once.
-#
-# The other two copies stay copies, deliberately: four lines across three
-# scripts do not earn a sourced helper or a pinned-string seam, whatever the
-# ui-load precedent looks like from a distance. test/ghostty-prewarm.bats is
-# what keeps them honest instead — and it pins the INVARIANT rather than the
-# text, because a diff between the copies was green all through the bug above.
-# They were wrong identically.
+# `pgrep -ix ghostty`, never the capitalised spelling. test/ghostty-prewarm.bats
+# states that once for the three sites that carry this block, and says why they
+# stay copies rather than a helper. What the wrong spelling cost HERE: every ⌘N
+# took the cold-start branch and polled a full two seconds for a Ghostty that
+# was already running.
 if ! pgrep -ix ghostty >/dev/null 2>&1; then
   open -a Ghostty
   for _ in $(seq 1 40); do
@@ -169,9 +162,8 @@ fi
 # #401 moved this room off zellij, whose opener depended on no event at all.
 #
 # `open -na` needs no grant at all, because launching an app is not automating
-# one. It costs a second Ghostty process and ~366 ms against the event's ~252 ms
-# (measured 2026-08-16 for exactly this argv shape), and it carries
-# cwd and command as config flags rather than natively. `--initial-command=`, NOT
+# one. It costs the second Ghostty process and the extra ~110 ms measured in the
+# header, and it carries cwd and command as config flags rather than natively. `--initial-command=`, NOT
 # `-e`: macOS refuses to run the terminal from the CLI at all, so `ghostty -e …`
 # is unsupported there (scripts/float-term.sh:63) and every `open -na` this room
 # already ships — lanes/lane-open.sh, float-term.sh — passes the command as a
